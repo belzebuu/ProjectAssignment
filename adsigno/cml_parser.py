@@ -15,6 +15,7 @@ def cml_parse() -> dict:
     parser.add_argument("-p", '--prioritize_all', dest='prioritize_all', action='store_true', default=False, help="Whether to expand students' priority lists by appending, tied up as worst priority, all non-prioritized projects. [default: %(default)s]")
     #parser.set_defaults(prioritize_all=False)
     parser.add_argument("-u", '--allow_unassigned', dest="allow_unassigned", help="handle lack of capacity by adding placeholder projects", default=False, action='store_true')
+    parser.add_argument("-k", '--keep_unpronounced', dest="keep_unpronounced", help="keep students that have not given preferences", default=False, action='store_true')
     # #parser.add_argument('--no-prioritize_all', dest='prioritize_all', action='store_false')    
     
     parser.add_argument("-g", "--groups", dest="groups", default="post", choices=["pre","post"], help="Whether groups are formed pre or post, that is, if 'post' then possible to set more than one group in a team [default: %(default)s]")

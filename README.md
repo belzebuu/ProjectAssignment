@@ -220,3 +220,68 @@ and from the case directory generate Excel reports:
 python3 make_xlsx.py out
 ```
 produces out.xlsx with various reports.
+
+
+
+
+## SPDS 2027
+
+Use app/adsigno to collect preferences from students. 
+
+Import in adsigno the file `data.xlsx`. 
+
+### Prepare 
+
+After the collection of preferences, export Excel file `SPDS800-2027-data.xlsx`
+from Data in adsigno portal. It is also possible to copy the files generated
+trying to do the assignment in adsigno but not all fields are available in
+projects.csv, the advisors are missing.
+
+Edit `SPDS800-2027-data.xlsx`:
+- check types between topics and students are consistent.
+- remove if someone does not need to be assigned
+- update teacher capacity 
+
+In `ProjectAssignment_gitsdu` create the data files from the Excel saving each
+sheet as a CSV file.
+
+```
+python3 ../scripts/excel_to_csv.py SPDS800-2027-data.xlsx prepared
+python3 ../scripts/restrictions.py SPDS800-2027-data.xlsx
+mv restrictions.json prepared
+```
+
+Edit `prepared/types.csv`: 
+```
+SPDS;SPDS;SPDSK
+SPDSK;SPDS;SPDSK
+```
+
+Optional: remove students with no preferences.
+
+### Assign
+
+In `ProjectAssignment_github` run:
+
+```
+pyenv versions
+pyenv install 3.13.3
+pyenv local 3.13.3
+```
+
+```bash
+#poetry shell
+poetry env info
+poetry env activate
+# exec command
+
+poetry install
+poetry lock --no-cache --regenerate # only if previous failed
+
+
+
+make run
+make output
+
+exit # from poetry shell
+```

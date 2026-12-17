@@ -93,9 +93,9 @@ def data_issue_continue(msg: str, execution_mode: str) -> None:
 	print(execution_mode)
 	match execution_mode:
 		case "interact":
-			msg1 = msg + " Continue? (y/n)\n"
+			msg1 = msg + " Continue? (Y/n)\n"			
 			answer = input(msg1)
-			if answer not in ['Y', 'y']:
+			if answer not in ['Y', 'y', '', None]:
 				sys.exit("You decided to stop")
 		case "except":
 			raise DataIssueStop(msg) 

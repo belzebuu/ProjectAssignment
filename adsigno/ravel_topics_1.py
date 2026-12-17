@@ -8,6 +8,9 @@ import string
 import shutil
 import json
 
+import logging
+
+logger = logging.getLogger(__name__)
 
 def main():
     usage = "usage: %prog [options] DIRNAME"
@@ -58,13 +61,15 @@ def expand_topics(topic_details, restrictions):
                 n_teams = r["teams_max"] if "teams_max" in r else r["number_of_teams"]
                 break
         if n_teams==0:
-            print(f"Topic {k} removed")
+            logging.warning(f"Topic {k} removed")
+
         for t in range(n_teams):
             id = str(k)+letters[t]
             team = topic.copy()
             team["team"]=letters[t]
             team["team_id"]=id
             team["topic_id"]=topic["topic_id"]
+            team["advisor_username"]=advisor
             OD[id]=team
     
     return OD

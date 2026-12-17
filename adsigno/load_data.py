@@ -21,6 +21,8 @@ import adsigno.ravel_topics_1 as ravel_topics_1
 import adsigno.ravel_topics_2 as ravel_topics_2
 import logging
 
+logger = logging.getLogger(__name__)
+
 random.seed(3)
 
 
@@ -28,14 +30,11 @@ class Problem:
     options: dict
 
     def __init__(self, options=None, keep_original_priorities=False):
-        if options is None and keep_original_priorities is False:
-            return
-        if options is None and options.input_path is None:
+        if options is None or options.input_path is None:
             raise SystemError("Missing info to 'process'.")
-        self.options = options
-        input_path = Path(options.input_path)  # Ensure it's a Path object
 
         self.cml_options = options
+        input_path = Path(self.cml_options.input_path)  # Ensure it's a Path object
         self.study_programs = set()
 
         excel_file, data_dirname = None, None
@@ -56,50 +55,42 @@ class Problem:
             topics_df = xl.parse("Topics")
             students_df = xl.parse("Students", dtype={"priority_list": str})
 
-            self.restrictions = self.read_restrictions_from_excel(
+            self.restrictions = self.read_restrictions_from_teachers_and_topics(
                 teachers_df, topics_df
             )
 
-            self.student_details, self.priorities, self.groups, self.std_type = (
-                self.read_students_from_excel(students_df)
-            )
+            
 
             self.team_details = self._expand_topics_from_excel(topics_df, teachers_df)
             self.teams_per_topic, self.advisors = self.arrange_teams_per_topic(
                 self.team_details
             )
+            self.student_details, self.priorities, self.groups, self.std_type = self.read_students_from_excel(students_df)
             self.valid_prjtype = self.type_compliance(excel_file.parent)
         elif data_dirname is not None:
-            self.student_details, self.priorities, self.groups, self.std_type = (
-                self.read_students(data_dirname)
-            )
+            
             self.restrictions = self.read_restrictions(data_dirname)
+            # it assumes restrictions have been created with a script from Teachers
+            # so it does not compare restrictions with those from teachers.
             self.team_details, self.teams_per_topic, self.advisors = self.read_projects(
                 data_dirname
             )
+            self.student_details, self.priorities, self.groups, self.std_type = (
+                self.read_students(data_dirname)
+            )
             self.valid_prjtype = self.type_compliance(data_dirname)
-
-        # Update the advisors dict with the restrictions read from the Teachers sheet (if any)
-        for k in self.restrictions:
-            logging.info(k)
-            if k["username"].lower() in self.advisors:
-                logging.info(
-                    "Updating advisor {} with restriction {}".format(
-                        k["username"].lower(), k
-                    )
-                )
-                logging.info(
-                    "Before update: {}".format(self.advisors[k["username"].lower()])
-                )
-                self.advisors[k["username"].lower()].update(k)
-                logging.info(
-                    "After update: {}".format(self.advisors[k["username"].lower()])
-                )
-
+        
         # DF = pd.DataFrame.from_dict(self.team_details,orient="index")
         # print(DF)
 
-        self.restrictions = self.tighten_restrictions()
+        self.check_topics_have_teachers(self.team_details, self.advisors)
+        self.restrictions = self.update_and_tighten_restrictions(self.restrictions,self.advisors,self.teams_per_topic)
+
+
+        if not keep_original_priorities:
+            self.tighten_student_priorities()
+        
+    
 
         # self.check_tot_capacity()
         try:
@@ -118,9 +109,6 @@ class Problem:
             self.calculate_ranks_and_values()
         )
 
-        if not keep_original_priorities:
-            self.tighten_student_priorities()
-        
         self.write_logs(options.output_dir)        
 
         # self.minimax_sol = self.minimax_sol(data_dirname)
@@ -262,7 +250,11 @@ class Problem:
         # Gruppeplacering=(len(line) > 6 and line[8] or "")
         # Gruppeplacering=(((len(line)>6 and len(line)==12) and line[11]) or (len(line)>6 and line[10]) or "") # to take into account format before 2012
         # )
-
+        print(team_details)
+        for _, team in team_details.items():
+            team["advisor_username"]= team["email"].split('@')[0]
+        
+        raise SystemError("added advisor_username but check") 
         logging.debug(project_table.type.unique())
         return team_details
 
@@ -307,7 +299,8 @@ class Problem:
 
         advisors = dict()
         for _, x in team_details.items():  # doubles should just be overwritten
-            advisor_id = x["email"].split("@")[0].strip().lower()
+            #advisor_id = x["email"].split("@")[0].strip().lower()
+            advisor_id = x["advisor_username"]
             d = {"teams_id": [_]}
             if "teachers" in x:
                 d.update({"full_name": x["teachers"].split(",")[0]})
@@ -358,9 +351,10 @@ class Problem:
         for _, topic in topics_df.iterrows():
             topic_id = str(int(topic["project_number"]))
             advisor_name = str(topic.get("main_advisor", ""))
-            username = name_to_username.get(advisor_name, "")
-            email = f"{username}@sdu.dk" if username else "unknown@sdu.dk"
-
+            #email = f"{username}@sdu.dk" if username else "unknown@sdu.dk"
+            email = str(topic.get("email", ""))
+            username = name_to_username.get(advisor_name, topic.get("email","").split("@")[0].strip().lower())
+            
             n_teams = int(topic.get("number_of_teams", 1))
             for i in range(n_teams):
                 team_letter = letters[i]
@@ -376,6 +370,7 @@ class Problem:
                     "institute_short": str(topic.get("institute_short", "")),
                     "institute": str(topic.get("institute", "")),
                     "main_advisor": advisor_name,
+                    "advisor_username": username,
                     "teachers": advisor_name,
                     "email": email,
                 }
@@ -385,7 +380,7 @@ class Problem:
         )
         return team_details
 
-    def read_restrictions_from_excel(self, teachers_df, topics_df):
+    def read_restrictions_from_teachers_and_topics(self, teachers_df, topics_df):
         """Build a restrictions list from the Teachers and Topics DataFrames.
 
         if teams_min/max or students_min/max not declared then:
@@ -394,7 +389,7 @@ class Problem:
         Admin rows in the Teachers sheet are excluded.
         """
         # Map advisor full_name → list of topic dicts
-        advisor_topics = defaultdict(list)
+        advisor_topics: defaultdict[str, list[dict[str, int | str]]] = defaultdict(list)
         for _, topic in topics_df.iterrows():
             advisor_name = str(topic.get("main_advisor", "")).strip()
             topic_id = str(int(topic["project_number"])).strip()
@@ -405,7 +400,7 @@ class Problem:
             )
         #print(advisor_topics)
         #print(topics_df.columns)
-        restrictions = []
+        restrictions: list[dict[str, object]] = []
         for _, teacher in teachers_df.iterrows():
             if teacher.get("admin", False):
                 continue
@@ -417,8 +412,8 @@ class Problem:
                 logging.debug(
                     f"No topics found for teacher '{full_name}' ({username}); skipping"
                 )
-                continue
-
+                utils.data_issue_continue("Teacher without a topic (safe to leave them and continue) ", self.cml_options.execution_mode)
+                
             restrictions.append(
                 {
                     "username": username,
@@ -441,6 +436,13 @@ class Problem:
             f"Built {len(restrictions)} advisor restrictions from Excel Teachers sheet"
         )
         return restrictions
+
+
+    def check_topics_have_teachers(self, team_details, advisors):
+        for team, details in team_details.items():
+            if details.get("advisor_username","") not in advisors:
+                utils.data_issue_continue(f"Topic {details["topic_id"]} has an advisor not listed among the teachers.", self.cml_options.execution_mode)
+
 
     def read_students(self, data_dirname):
         students_file = data_dirname / "students.csv"
@@ -510,11 +512,22 @@ class Problem:
         if "last_sub" in student_table.columns:
             student_table.rename(columns={"last_sub": "timestamp"}, inplace=True)
 
-        removed_students = student_table[student_table["priority_list"].isna() | (student_table["priority_list"].str.strip() == "")]
+        mask_removed = (
+            student_table["priority_list"].isna()
+            | (student_table["priority_list"].str.strip() == "")
+)
+        #removed_students = student_table[student_table["priority_list"].isna() | (student_table["priority_list"].str.strip() == "")]
+        removed_students = student_table[mask_removed]
         if not removed_students.empty:
+            logging.warning(f"{len(removed_students)} students with missing or empty priority list:\n{removed_students[["full_name","email"]]}")
+        if self.cml_options.keep_unpronounced:
+            topic_ids = self.teams_per_topic.keys()
+            student_table.loc[mask_removed,"priority_list"] = f"({",".join(topic_ids)})"
+            logging.warning(f"Imputing preferences to {len(mask_removed)} students with missing or empty priority list:\n{student_table.loc[mask_removed,["full_name","email","priority_list"]]}")        
+        else:
+            student_table = student_table[student_table["priority_list"].notna() & (student_table["priority_list"].str.strip() != "")]
             logging.warning(f"Removing {len(removed_students)} students with missing or empty priority list:\n{removed_students[["full_name","email"]]}")
-        student_table = student_table[student_table["priority_list"].notna() & (student_table["priority_list"].str.strip() != "")]
-
+        
         logging.debug(student_table)
         student_details = student_table.to_dict("index", into=OrderedDict)
 
@@ -586,7 +599,7 @@ class Problem:
                     #    break
                 # student_details[s]["priority_list"][:self.cml_options.cut_off]
                 student_details[s]["priority_list"] = tmp
-                logging.warning("updated", student_details[s])
+                logging.warning("Updated %s", student_details[s])
 
         # print(json.dumps(student_details,indent=4))
 
@@ -754,6 +767,7 @@ class Problem:
                 f"File {data_dirname}/[restrictions|Teachers].[json|csv] missing\n"
             )
         for x in restrictions:
+            x["username"]=x["username"].strip().lower()
             if "teams_min" not in x:
                 x["teams_min"] = 0
             if "teams_max" not in x:
@@ -769,22 +783,16 @@ class Problem:
         with open(data_dirname / "restrictions.json", "r") as jsonfile:
             restrictions = json.load(jsonfile)
         for r in restrictions["nteams"]:
-            r["username"] = r["username"].lower()
+            r["username"] = r["username"].strip().lower()
         # print({x["username"]: x["teams_max"] for x in restrictions["nteams"]})
         return restrictions["nteams"]
 
-    def tighten_restrictions(self):
-        # Adjust for topics not available
-        processed = []
-        for i, r in enumerate(self.restrictions):
-            topics = [t for t in r["topics"] if t in self.teams_per_topic.keys()]
-            if len(topics) != 0:
-                r["topics"] = topics
-                processed += [r]
-        return processed
 
     def read_restrictions_csv(self, data_dirname):
-        """reads restrictions"""
+        """reads restrictions
+        
+        Obsolete. Dismissed.
+        """
         reader = csv.reader(open(data_dirname / "restrictions.csv", "r"), delimiter=";")
         restrictions = []
         try:
@@ -801,6 +809,37 @@ class Problem:
 
         return restrictions
 
+
+    def update_and_tighten_restrictions(self, restrictions: list[dict[str, object]], advisors: dict[str, object], teams_per_topic):
+        # Left join the restrictions with the information from the Teachers sheet/file
+        # It should not be necessary because already done in reading 
+        
+        processed = []
+        for restriction in restrictions:
+            processed.append( restriction )
+            # if advisors[restriction["username"]]["teams_max"] < restriction["teams_max"]:                
+            #     processed["teams_max"] = advisors[restriction["username"]]["teams_max"]
+            #     logging.info(
+            #         "Updating advisor {} with teams_max restriction {} to {}".format(
+            #             restriction["username"], restriction["teams_max"], advisors[restriction["username"]]["teams_max"]
+            #         )
+            #     )
+
+            # if advisors[restriction["username"]]["students_max"] < restriction["students_max"]:                
+            #     processed["students_max"] = advisors[restriction["username"]]["students_max"]
+            #     logging.info(
+            #                     "Updating advisor {} with students_max restriction {} to {}".format(
+            #                         restriction["username"], restriction["students_max"], advisors[restriction["username"]]["students_max"]
+            #                     )
+            #                 )
+            # Adjust for topics not available
+            topics = [t for t in restriction["topics"] if t in teams_per_topic.keys()]
+            processed[-1]["topics"] = topics
+        
+        return processed
+
+
+
     def type_compliance(self, data_dirname):
         """reads types"""
         reader = csv.reader(open(data_dirname / "types.csv", "r"), delimiter=";")
@@ -811,9 +850,9 @@ class Problem:
         except csv.Error as e:
             sys.exit("file %s, line %d: %s" % ("/types.csv", reader.line_num, e))
             # return {'biologi': ["alle", "natbidat"],"farmaci": ["alle","farmaci"],"natbidat": ["alle","natbidat"]}
-        logging.debug("In students:" + str({x for _, x in self.std_type.items()}))
+        logging.debug("In students: " + str({x for _, x in self.std_type.items()}))
         logging.debug(
-            "In projects:" + str({x["type"] for _, x in self.team_details.items()})
+            "In projects: " + str({x["type"] for _, x in self.team_details.items()})
         )
         logging.debug("In types: " + str(valid_prjtypes))
 
@@ -967,27 +1006,17 @@ class Problem:
             # project_dict[len(project_dict)+1] = n_stds-capacity
 
     def tighten_student_priorities(self) -> None:
+        available = set(self.teams_per_topic)
 
-        def remove_absent_prj(plist: list):
-            for sub_list in plist:  # self.student_details[s]["priority_list"]:
-                for p in sub_list:
-                    if p not in self.teams_per_topic.keys():
-                        msg = (
-                            "WARNING: "
-                            + s
-                            + " expressed a preference for a project "
-                            + str(p)
-                            + " which is not available\n<br/>"
-                        )
-                        msg += str(self.student_details[s]["priority_list"])
-                        utils.data_issue_continue(msg, self.options.execution_mode)
-                        logging.warning(self.student_details[s]["priority_list"])
-                        sub_list.remove(p)
-                        if len(sub_list) == 0:
-                            self.student_details[s]["priority_list"].remove(sub_list)
-                        return True
-            return False
+        for s, details in self.student_details.items():
+            tightened = []
 
-        for s in self.student_details.keys():
-            while remove_absent_prj(self.student_details[s]["priority_list"]):
-                pass
+            for sub_list in details["priority_list"]:
+                kept = [p for p in sub_list if p in available]
+                if kept:
+                    tightened.append(kept)
+            if len(sub_list) != len(tightened):
+                utils.data_issue_continue(f"Removed preference {details["priority_list"]} -> {tightened}: ", self.cml_options.execution_mode)
+                logging.warning(f"Removed preference {details["priority_list"]} -> {tightened}")
+            details["priority_list"] = tightened
+        
