@@ -59,8 +59,6 @@ class Problem:
                 teachers_df, topics_df
             )
 
-            
-
             self.team_details = self._expand_topics_from_excel(topics_df, teachers_df)
             self.teams_per_topic, self.advisors = self.arrange_teams_per_topic(
                 self.team_details
@@ -416,6 +414,7 @@ class Problem:
                 
             restrictions.append(
                 {
+                    "full_name": full_name,
                     "username": username,
                     "teams_max": int(
                         teacher.get("teams_max", sum(t["n_teams"] for t in topics_data))

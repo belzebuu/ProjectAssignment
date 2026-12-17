@@ -256,7 +256,7 @@ def write_popularity(popularity, max_p, prob, out_dir):
         topic_popularity[i]["tot_popularity"] = sum(popularity[i])
 
     table = pd.DataFrame.from_dict(topic_popularity, orient='index')
-    columns = ["title", "type", "institute_short", "tot_popularity"] + \
+    columns = ["title", "main_advisor", "type", "institute_short", "tot_popularity"] + \
         [str(j+1)+". prio." for j in range(max_p)]
     
     logging.debug(table)
@@ -269,28 +269,28 @@ def advisor_table(ass_std2team, ass_team2std, problem, out_dir):
     outfile = out_dir / "advisors.csv"
     #print(ass_std2team)
     #print(ass_team2std)
-
-    for _, rest in problem.advisors.items():
-        groups = 0
+    
+    for rest in problem.restrictions: #problem.advisors.items():
+        teams_opened = 0
         stds = 0
-        print(_)
         for topic in rest["topics"]:
             if topic in problem.teams_per_topic:
                 for team in problem.teams_per_topic[topic]:
-                    team_id = str(topic)+team.team_id
+                    team_id = str(topic)+team.team_id                    
+                    #for team_id in rest["teams_id"]: #rest["topics"]:
                     if team_id in ass_team2std:
-                        groups += 1
+                        teams_opened += 1
                         stds += len(ass_team2std[team_id])
         # rest["full_name"]=problem.advisors[rest["username"]]["full_name"] if rest["username"] in problem.advisors else ""
-        rest["assigned_groups"] = groups
-        rest["capacity_left_grps"] = rest["teams_max"]-groups
+        rest["assigned_teams"] = teams_opened
+        rest["capacity_left_teams"] = rest["teams_max"]-teams_opened
         rest["assigned_stds"] = stds
         rest["capacity_left_stds"] = rest["students_max"]-stds if "students_max" in rest else "ND"
 
-    advisors_dict = {k: problem.advisors[k] for k in problem.advisors}
+    advisors_dict = {r["username"]: r for r in problem.restrictions}
     table = pd.DataFrame.from_dict(advisors_dict, orient='index')
     logging.debug(f"advisors table: {table}")
-    columns = ["full_name", "teams_min", "teams_max", "assigned_groups", "capacity_left_grps",
+    columns = ["full_name", "username", "teams_min", "teams_max", "assigned_teams", "capacity_left_teams",
                "students_min", "students_max", "assigned_stds", "capacity_left_stds"]
     table[columns].to_csv(outfile, sep=";", index=True,
                           index_label="username")  # ,columns=columns)

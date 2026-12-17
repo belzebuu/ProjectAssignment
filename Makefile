@@ -46,32 +46,16 @@ RUN_FLAGS=--Wmethod owa --groups pre --min_preferences 6 # 2022-BADM500
 RUN_FLAGS=-e --Wmethod owa --groups pre --min_preferences 5 # 2023-BADM500
 RUN_FLAGS=-i --groups post --min_preferences 7 # 2022-
 RUN_FLAGS=-e -i --Wmethod owa --groups post --min_preferences 7 --cut_off_type 1 --cut_off 2 -p # 2025-psy
-RUN_FLAGS=-e -g pre -w owa --prioritize_all --min_preferences 7 --execution_mode continue # 2027-spds800
+RUN_FLAGS=-e -g pre -w owa --min_preferences 7 --execution_mode continue # 2027-spds800
 
 OUTPUT_FLAGS=--allow_unassigned --min_preferences 5
 OUTPUT_FLAGS=--allow_unassigned --prioritize_all --min_preferences 5
 OUTPUT_FLAGS=-e --min_preferences 7
 OUTPUT_FLAGS=-e -g post -w owa -m 7 # 2025-psy
-OUTPUT_FLAGS=-e -g pre -k -w owa --prioritize_all --min_preferences 7 -u --execution_mode continue # 2027-spds800
+OUTPUT_FLAGS=-e -g pre -w owa --min_preferences 7 -u --execution_mode continue # 2027-spds800
 
 
 
-1. prioritet: 19
-2. prioritet: 4
-3. prioritet: 7
-4. prioritet: 0
-
-
-1. prioritet: 8
-2. prioritet: 10
-3. prioritet: 6
-4. prioritet: 0
-
-
-1. prioritet: 8
-2. prioritet: 8
-3. prioritet: 8
-4. prioritet: 0
 
 
 OUTPUTDIR=${DATADIR}/${CASE}/res
