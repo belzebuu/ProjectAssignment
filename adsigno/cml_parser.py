@@ -43,16 +43,12 @@ def cml_parse() -> dict:
 
     with open('./logging.yaml', 'r') as stream:
         lconfig = yaml.load(stream, Loader=yaml.FullLoader)
-    logging.config.dictConfig(lconfig)
-    #logging.config.fileConfig('logging.conf')
-    
     if options.logging_file is not None:
-        # Set Logging level to INFO.
-        # Argument `filename` can be omitted to output -> stderr
-        logging.basicConfig(filename=options.logging_file, level=logging.INFO)
-    else:
-        logging.basicConfig(level=logging.INFO)
-        #logging.basicConfig(level=logging.ERROR)
+        # Redirect the 'file' handler of logging.yaml to the requested path.
+        # (basicConfig would be a no-op here: dictConfig already set root handlers.)
+        options.logging_file.parent.mkdir(parents=True, exist_ok=True)
+        lconfig['handlers']['file']['filename'] = str(options.logging_file)
+    logging.config.dictConfig(lconfig)
 
     logging.info(yaml.dump(options))
     return options

@@ -26,7 +26,7 @@ def process(options):
     os.makedirs(sln_dir, exist_ok=True)
     
     model = "minimax"
-    logging.info(problem.teams_per_topic)
+    #logging.info(problem.teams_per_topic)
     if options.Wmethod in ["identity", "owa", "powers"]:
         while True:
             try:

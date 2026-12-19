@@ -92,8 +92,8 @@ def write_txt_4_admin(ass_std2team, ass_team2std, prob, popularity, max_p, out_d
     studentassignments = []
     for i in sorted(prob.teams_per_topic.keys()):
         for team in prob.teams_per_topic[i]:
-            pID = str(i)+team.team_id.strip()
-            s = "ProjectID: "+prob.team_details[pID]["topic_id"]+prob.team_details[pID]["team"]+"\n"
+            pID = team.team_id.strip()
+            s = "ProjectID: "+prob.team_details[pID]["team_id"]+"\n"
             s = s + "Project title: \""+prob.team_details[pID]["title"]+"\""+"\n"
             s = s + "Popularity: (tot. "+str(popularity[i][0])+") " + \
                 str(popularity[i][1:(max_p+1)])+"\n"
@@ -196,7 +196,8 @@ def write_csv_per_student_4_admin(studentassignments, ass_std2team, ass_team2std
     f.write("institute;mini;wl\n")
     students.sort()
     for s in students:
-        pID = str(ass_std2team[s][0])+ass_std2team[s][1]
+        #pID = str(ass_std2team[s][0])+ass_std2team[s][1]
+        pID = ass_std2team[s][1]
         # print pID;
         #print(prob.student_details[s])
         #print(prob.team_details[pID])

@@ -87,8 +87,6 @@ class Problem:
 
         if not keep_original_priorities:
             self.tighten_student_priorities()
-        
-    
 
         # self.check_tot_capacity()
         try:
@@ -102,13 +100,13 @@ class Problem:
             else:
                 logging.warning(e)
                 # raise SystemExit
-
+        
         self.std_values, self.std_ranks_av, self.std_ranks_min = (
             self.calculate_ranks_and_values()
         )
-
+        
         self.write_logs(options.output_dir)        
-
+        
         # self.minimax_sol = self.minimax_sol(data_dirname)
         self.minimax_sol = 0
 
@@ -271,21 +269,22 @@ class Problem:
         return topic_details
 
     def arrange_teams_per_topic(self, team_details):
-        teams_per_topic_short = defaultdict(list)
+        topic_to_teams = defaultdict(list)
         for k, v in team_details.items():
-            label = v["team"] if v["team"] else " "
-            teams_per_topic_short[v["topic_id"]] += list(label)
+            label = v["team_id"]
+            topic_to_teams[v["topic_id"]] += [label]
             #    k: list(v) for k, v in project_table.groupby('ID')['team']}
 
         # full_details_dict = {k: v.to_dict("records") for k, v in project_table.groupby("ID")}
         # print(exam_dict)
-        # print(teams_per_topic_short)
+        # print(topic_to_teams)
 
         teams_per_topic = defaultdict(list)
-
-        for topic in teams_per_topic_short.keys():
-            for t in teams_per_topic_short[topic]:
-                _id = str(topic) + t.strip()
+        #print(topic_to_teams)
+        #print(team_details)
+        for topic in topic_to_teams.keys():
+            for t in topic_to_teams[topic]:
+                _id = t #str(topic) + t.strip()
                 teams_per_topic[topic].append(
                     utils.Team(
                         t,
@@ -335,7 +334,7 @@ class Problem:
         the Teachers sheet so that the constructed e-mail address can be used
         by arrange_teams_per_topic to key the advisors dict.
         """
-        letters = string.ascii_lowercase
+        letters = string.ascii_lowercase[:26]
 
         # Build full_name → username mapping from Teachers sheet
         name_to_username = {}
@@ -348,17 +347,18 @@ class Problem:
         team_details = OrderedDict()
         for _, topic in topics_df.iterrows():
             topic_id = str(int(topic["project_number"]))
-            advisor_name = str(topic.get("main_advisor", ""))
+            advisor_name = str(topic.get("advisor_main", ""))
             #email = f"{username}@sdu.dk" if username else "unknown@sdu.dk"
             email = str(topic.get("email", ""))
             username = name_to_username.get(advisor_name, topic.get("email","").split("@")[0].strip().lower())
             
-            n_teams = int(topic.get("number_of_teams", 1))
+            n_teams = int(topic.get("number_of_teams", 0))
             for i in range(n_teams):
                 team_letter = letters[i]
-                team_key = topic_id + team_letter
+                team_key = str(topic_id) + team_letter
                 team_details[team_key] = {
                     "topic_id": topic_id,
+                    "team_id": team_key,
                     "team": team_letter,
                     "title": str(topic.get("project_name", topic_id)),
                     "size_min": int(topic["min"]),
@@ -389,7 +389,7 @@ class Problem:
         # Map advisor full_name → list of topic dicts
         advisor_topics: defaultdict[str, list[dict[str, int | str]]] = defaultdict(list)
         for _, topic in topics_df.iterrows():
-            advisor_name = str(topic.get("main_advisor", "")).strip()
+            advisor_name = str(topic.get("advisor_main", "")).strip()
             topic_id = str(int(topic["project_number"])).strip()
             n_teams = int(topic.get("number_of_teams", 1))
             max_cap = int(topic["max"])
@@ -404,13 +404,13 @@ class Problem:
                 continue
             full_name = str(teacher["full_name"]).strip()
             username = str(teacher["username"]).strip().lower()
-
+            #print(advisor_topics)
             topics_data = advisor_topics.get(full_name, [])
             if not topics_data:
                 logging.debug(
                     f"No topics found for teacher '{full_name}' ({username}); skipping"
                 )
-                utils.data_issue_continue("Teacher without a topic (safe to leave them and continue) ", self.cml_options.execution_mode)
+                utils.data_issue_continue(f"Teacher *{full_name}* without a topic (safe to leave them and continue) ", self.cml_options.execution_mode)
                 
             restrictions.append(
                 {
@@ -905,6 +905,7 @@ class Problem:
         _id = str(new_id) + letters[n]
         self.team_details[_id] = {
             "ID": new_id,
+            "team_id": _id,
             "team": letters[n],
             "title": "Unassigned",
             "size_min": 0,
@@ -963,6 +964,7 @@ class Problem:
             topic_nr = max(map(lambda x: int(x), self.teams_per_topic.keys())) + 1
             for _ in range(missing_teams):
                 self.add_fake_project()
+        
 
     def check_capacity(self, pre_grouping: bool) -> None:
         n_stds = len(self.student_details)
@@ -993,6 +995,7 @@ class Problem:
             raise utils.MissingCapacity(
                 "After restrictions, no teams enough to cover all groups. Ignore if restrictions not globally set."
             )
+        
 
     def check_tot_capacity(self) -> None:
         capacity = sum([self.team_details[k]["size_max"] for k in self.team_details])
@@ -1006,16 +1009,18 @@ class Problem:
 
     def tighten_student_priorities(self) -> None:
         available = set(self.teams_per_topic)
-
+        
         for s, details in self.student_details.items():
             tightened = []
 
             for sub_list in details["priority_list"]:
+                
                 kept = [p for p in sub_list if p in available]
                 if kept:
                     tightened.append(kept)
-            if len(sub_list) != len(tightened):
+            if tightened != details["priority_list"]:
                 utils.data_issue_continue(f"Removed preference {details["priority_list"]} -> {tightened}: ", self.cml_options.execution_mode)
                 logging.warning(f"Removed preference {details["priority_list"]} -> {tightened}")
             details["priority_list"] = tightened
+            self.priorities[s] = tightened  # keep the alias in sync
         

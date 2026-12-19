@@ -27,7 +27,7 @@ def read_solution(solfile):
         line = line.replace("\n", "")
         parts = line.split("\t")
         ass_std2team[parts[0]] = (str(parts[1].strip()), parts[2].strip())
-        ass_team2std[(str(parts[1])+parts[2]).strip()].add(parts[0])
+        ass_team2std[parts[2].strip()].add(parts[0])
 
     logging.debug(f"ass_std2team: {ass_std2team}")
     logging.debug(f"ass_team2std: {ass_team2std}")
@@ -72,7 +72,8 @@ def project_table(ass_std2team, ass_team2std, popularity, max_p, prob, out_dir):
 
     for i in sorted(prob.teams_per_topic.keys()):
         for team in prob.teams_per_topic[i]:
-            pID = str(i)+team.team_id.strip()
+            #pID = str(i)+team.team_id.strip()
+            pID = team.team_id
             team_details[pID] = prob.team_details[pID]
             team_details[pID]["popularity_tot"] = sum(popularity[i])
             team_details[pID]["popularity_details"] = str(popularity[i])
@@ -247,9 +248,10 @@ def make_popularity(prob):
 
 def write_popularity(popularity, max_p, prob, out_dir):
     topic_popularity = OrderedDict()
+    
     for item in sorted(popularity.items(), key=lambda x: x[1][0], reverse=True):
         i = item[0]
-        pID = str(i)+prob.teams_per_topic[i][0].team_id.strip()
+        pID = prob.teams_per_topic[i][0].team_id.strip()
         topic_popularity[i] = (prob.team_details[pID]).copy()
         for j in range(max_p):
             topic_popularity[i][str(j+1)+". prio."] = popularity[i][j]
@@ -276,7 +278,8 @@ def advisor_table(ass_std2team, ass_team2std, problem, out_dir):
         for topic in rest["topics"]:
             if topic in problem.teams_per_topic:
                 for team in problem.teams_per_topic[topic]:
-                    team_id = str(topic)+team.team_id                    
+                    #team_id = str(topic)+team.team_id                    
+                    team_id = team.team_id                    
                     #for team_id in rest["teams_id"]: #rest["topics"]:
                     if team_id in ass_team2std:
                         teams_opened += 1
@@ -307,7 +310,7 @@ def load_all(options):
     
     ass_std2team, ass_team2std = read_solution(options.solution_file)
     S = set(ass_team2std.keys()) - set(problem.team_details.keys())
-
+    
     if len(S) > 0:
         if options.allow_unassigned:
             for t in S:
@@ -316,6 +319,8 @@ def load_all(options):
             print(problem.team_details)
         else:
             raise SystemExit("Some team assigned not among those available")
+    #print(problem.teams_per_topic.keys())
+    #raise SystemError
     return problem, ass_std2team, ass_team2std, out_dir
 
 

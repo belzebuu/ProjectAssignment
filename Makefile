@@ -2,13 +2,19 @@
 #DATADIR=../ProjectAssignment_git_imada/data/
 #DATADIR=/home/marco/workspace/git/TT/ProjectAssignment_git_imada/data
 
+#SHELL := /bin/bash
+#.SHELLFLAGS := -eu -o pipefail -c. 
+# With pipefail, the pipeline fails if either the solver or tee fails. -e makes
+# the shell stop for ordinary command failures; make also stops and does not
+# execute later recipe lines.
+
 HOST=$(shell hostname)
 
-ifeq (${HOST},ADM-131257-Mac)
-	DATADIR=/Users/march/workspace/git/flask/Assignment/Assign/data/
+ifeq (${HOST},SDU-131257) #ADM-131257-Mac)
+	# DATADIR=/Users/march/workspace/git/flask/Assignment/Assign/data/
 	SYSTEMDIR=/Users/march/workspace
 else
-	DATADIR=/home/marco/workspace/git/flask/Assignment/Assign/data/
+	# DATADIR=/home/marco/workspace/git/flask/Assignment/Assign/data/
 	SYSTEMDIR=/home/marco/workspace
 endif
 
@@ -17,7 +23,7 @@ DATADIR=/home/marco/workspace/git/EMT/ProjectAssignment_gitsdu/data
 DATADIR=/Users/march/workspace/github/EMT/ProjectAssignment_gitsdu/data/2025-psy
 DATADIR=/Users/march/workspace/github/EMT/ProjectAssignment_gitsdu/data/2026-bapsy
 DATADIR=/Users/march/workspace/github/EMT/ProjectAssignment_gitsdu/data/2026-psy
-DATADIR=/Users/march/workspace/github/EMT/ProjectAssignment_gitsdu/data/2027-spds800
+
 #DATADIR=/home/marco/Teaching/Bachelor/aaskh20/student_alloc/media
 #CASE=2021-zhiru
 #CASE=2019-bachelor
@@ -35,7 +41,7 @@ CASE=2025-ff501
 CASE=K04-2026-prepared
 CASE=BAPSY2026
 CASE=K04-2027-prepared
-CASE=prepared
+
 
 
 PROGRAM=python3 adsigno/__main__.py
@@ -46,14 +52,12 @@ RUN_FLAGS=--Wmethod owa --groups pre --min_preferences 6 # 2022-BADM500
 RUN_FLAGS=-e --Wmethod owa --groups pre --min_preferences 5 # 2023-BADM500
 RUN_FLAGS=-i --groups post --min_preferences 7 # 2022-
 RUN_FLAGS=-e -i --Wmethod owa --groups post --min_preferences 7 --cut_off_type 1 --cut_off 2 -p # 2025-psy
-RUN_FLAGS=-e -g pre -w owa --min_preferences 7 --execution_mode continue # 2027-spds800
+
 
 OUTPUT_FLAGS=--allow_unassigned --min_preferences 5
 OUTPUT_FLAGS=--allow_unassigned --prioritize_all --min_preferences 5
 OUTPUT_FLAGS=-e --min_preferences 7
 OUTPUT_FLAGS=-e -g post -w owa -m 7 # 2025-psy
-OUTPUT_FLAGS=-e -g pre -w owa --min_preferences 7 -u --execution_mode continue # 2027-spds800
-
 
 
 
@@ -107,11 +111,27 @@ bapsy2026:
 	$(eval DATADIR = ${SYSTEMDIR}/github/EMT/ProjectAssignment_gitsdu/data)
 	$(eval CASE = 2026-bapsy)
 	$(eval EXCEL_FILE = BAPSY2026.xlsx)
-	$(eval SOLDIR = ${DATADIR}/${CASE}/sln)
+	$(eval SOLDIR = ${DATADIR}/${CASE}/res/sln)
 	$(eval FLAGS = -x continue -e -g pre -w owa -m 5 -c 1 -t 1)
 	${PROGRAM} ${FLAGS} ${DATADIR}/${CASE}/${EXCEL_FILE} | tee ${DATADIR}/${CASE}/log.txt
 	yes | python3 adsigno/solution_report.py ${FLAGS} -s ${SOLDIR}/sol_001.txt ${DATADIR}/${CASE}/${EXCEL_FILE}
 	yes | python3 adsigno/solution_report_admin.py ${FLAGS} -s ${SOLDIR}/sol_001.txt ${DATADIR}/${CASE}/${EXCEL_FILE}
+
+
+spds800:
+	$(eval DATADIR=${SYSTEMDIR}/github/EMT/ProjectAssignment_gitsdu/data/2027-spds800)
+	$(eval EXCEL_FILE = SPDS800-2027-data.xlsx)
+	$(eval SOLDIR = ${DATADIR}/res/sln)
+	$(eval OUTPUTDIR=${DATADIR}/res)
+	$(eval LOGDIR=${DATADIR}/log)
+	$(eval RUN_FLAGS=-e -g pre -w owa --min_preferences 7 --execution_mode continue -l ${LOGDIR}/run.log)
+	$(eval OUTPUT_FLAGS=-e -g pre -w owa --min_preferences 7 -u --execution_mode continue -l ${LOGDIR}/run_report.log)
+	${PROGRAM} ${RUN_FLAGS} -o ${OUTPUTDIR} ${DATADIR}/${EXCEL_FILE}  | tee ${LOGDIR}/spds800.stdout
+	printf 'y' | python3 adsigno/solution_report_admin.py ${OUTPUT_FLAGS} -s ${SOLDIR}/sol_001.txt ${DATADIR}/${EXCEL_FILE}
+	printf 'y' | python3 adsigno/solution_report.py ${OUTPUT_FLAGS} -s ${SOLDIR}/sol_001.txt ${DATADIR}/${EXCEL_FILE}
+	
+
+
 
 
 run:
