@@ -242,6 +242,11 @@ Edit `SPDS800-2027-data.xlsx`:
 - remove if someone does not need to be assigned
 - update teacher capacity 
 
+Optional: remove students with no preferences. They can be handled setting -k
+but unclear where it impacts the decision for the others.
+
+### Input via csv files
+
 In `ProjectAssignment_gitsdu` create the data files from the Excel saving each
 sheet as a CSV file.
 
@@ -257,7 +262,10 @@ SPDS;SPDS;SPDSK
 SPDSK;SPDS;SPDSK
 ```
 
-Optional: remove students with no preferences.
+### Input via Excel file
+
+File needed: `SPDS800-2027-data.xlsx` and `types.csv` in the same folder.
+
 
 ### Assign
 
@@ -278,10 +286,7 @@ poetry env activate
 poetry install
 poetry lock --no-cache --regenerate # only if previous failed
 
-
-
-make run
-make output
+make spds800
 
 exit # from poetry shell
 ```

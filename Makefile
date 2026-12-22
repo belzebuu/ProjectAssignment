@@ -2,8 +2,8 @@
 #DATADIR=../ProjectAssignment_git_imada/data/
 #DATADIR=/home/marco/workspace/git/TT/ProjectAssignment_git_imada/data
 
-#SHELL := /bin/bash
-#.SHELLFLAGS := -eu -o pipefail -c. 
+SHELL := /bin/bash
+.SHELLFLAGS := -eu -o pipefail -c 
 # With pipefail, the pipeline fails if either the solver or tee fails. -e makes
 # the shell stop for ordinary command failures; make also stops and does not
 # execute later recipe lines.
@@ -120,17 +120,32 @@ bapsy2026:
 
 spds800:
 	$(eval DATADIR=${SYSTEMDIR}/github/EMT/ProjectAssignment_gitsdu/data/2027-spds800)
-	$(eval EXCEL_FILE = SPDS800-2027-data.xlsx)
+	$(eval XLSX_OR_CSVDIR = SPDS800-2027-data.xlsx)
 	$(eval SOLDIR = ${DATADIR}/res/sln)
 	$(eval OUTPUTDIR=${DATADIR}/res)
 	$(eval LOGDIR=${DATADIR}/log)
-	$(eval RUN_FLAGS=-e -g pre -w owa --min_preferences 7 --execution_mode continue -l ${LOGDIR}/run.log)
-	$(eval OUTPUT_FLAGS=-e -g pre -w owa --min_preferences 7 -u --execution_mode continue -l ${LOGDIR}/run_report.log)
-	${PROGRAM} ${RUN_FLAGS} -o ${OUTPUTDIR} ${DATADIR}/${EXCEL_FILE}  | tee ${LOGDIR}/spds800.stdout
-	printf 'y' | python3 adsigno/solution_report_admin.py ${OUTPUT_FLAGS} -s ${SOLDIR}/sol_001.txt ${DATADIR}/${EXCEL_FILE}
-	printf 'y' | python3 adsigno/solution_report.py ${OUTPUT_FLAGS} -s ${SOLDIR}/sol_001.txt ${DATADIR}/${EXCEL_FILE}
+	$(eval RUN_FLAGS=-e -g pre -w owa --min_preferences 7 --execution_mode continue -o ${OUTPUTDIR} -l ${LOGDIR}/run.log)
+	$(eval OUTPUT_FLAGS=-e -g pre -w owa --min_preferences 7 -u --execution_mode continue -o ${OUTPUTDIR}/.. -l ${LOGDIR}/run_report.log)
+	mkdir -p $(SOLDIR) 
+	mkdir -p $(LOGDIR)	
+	${PROGRAM} ${RUN_FLAGS} ${DATADIR}/${XLSX_OR_CSVDIR}  | tee ${LOGDIR}/spds800.stdout
+	printf 'y' | python3 adsigno/solution_report_admin.py ${OUTPUT_FLAGS} -s ${SOLDIR}/sol_001.txt ${DATADIR}/${XLSX_OR_CSVDIR}
+	printf 'y' | python3 adsigno/solution_report.py ${OUTPUT_FLAGS} -s ${SOLDIR}/sol_001.txt ${DATADIR}/${XLSX_OR_CSVDIR}
 	
-
+spds800csv:
+	$(eval XLSX_OR_CSVDIR = prepared)
+	$(eval DATADIR=${SYSTEMDIR}/github/EMT/ProjectAssignment_gitsdu/data/2027-spds800/${XLSX_OR_CSVDIR})
+	$(eval SOLDIR = ${DATADIR}/res/sln)
+	$(eval OUTPUTDIR=${DATADIR}/res)
+	$(eval LOGDIR=${DATADIR}/log)
+	$(eval RUN_FLAGS=-e -g pre -w owa --min_preferences 7 --execution_mode continue -o ${OUTPUTDIR} -l ${LOGDIR}/run.log)
+	$(eval OUTPUT_FLAGS=-e -g pre -w owa --min_preferences 7 -u --execution_mode continue -o ${OUTPUTDIR}/.. -l ${LOGDIR}/run_report.log)
+	mkdir -p $(SOLDIR) 
+	mkdir -p $(LOGDIR)
+	${PROGRAM} ${RUN_FLAGS} ${DATADIR}  | tee ${LOGDIR}/spds800.stdout
+	printf 'y' | python3 adsigno/solution_report_admin.py ${OUTPUT_FLAGS} -s ${SOLDIR}/sol_001.txt ${DATADIR}
+	printf 'y' | python3 adsigno/solution_report.py ${OUTPUT_FLAGS} -s ${SOLDIR}/sol_001.txt ${DATADIR}
+	
 
 
 

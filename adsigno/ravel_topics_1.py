@@ -54,10 +54,11 @@ def expand_topics(topic_details, restrictions):
         if type(topic["email"]) is str:
             advisor = topic["email"].split('@')[0]
         else:
-            advisor = str(topic["email"])
+            SystemError(f"{topic["email"]} not a string")
+
         n_teams=0
         for r in restrictions:
-            if advisor == r["username"]:
+            if advisor == r["username"]:                
                 n_teams = r["teams_max"] if "teams_max" in r else r["number_of_teams"]
                 break
         if n_teams==0:
@@ -71,7 +72,7 @@ def expand_topics(topic_details, restrictions):
             team["topic_id"]=topic["topic_id"]
             team["advisor_username"]=advisor
             OD[id]=team
-    
+
     return OD
 
 

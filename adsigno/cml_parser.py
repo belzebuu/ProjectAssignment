@@ -35,9 +35,22 @@ def cml_parse() -> dict:
 
     options = parser.parse_args()  # by default it uses sys.argv[1:]
         
-    options.input_path = options.input_path[0]   
+    options.input_path = Path(options.input_path[0])
+    if options.input_path.is_file() and options.input_path.suffix in [".xlsx", ".xls"]:
+        options.excel_file = True 
+    elif options.input_path.is_dir():
+        options.excel_file = False 
+        #data_dirname = input_path
+    else:
+        raise SystemError(
+            f"The path '{options.input_path}' does not exist or it is not an Excel file."
+        )
+    
     if options.output_dir is None:
-        options.output_dir = options.input_path.parent
+        if options.excel_file:
+            options.output_dir = options.input_path.parent
+        else:
+            options.output_dir = options.input_path
     else:
         options.output_dir=Path(options.output_dir)
 

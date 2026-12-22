@@ -109,7 +109,6 @@ def model_ip(prob, config):
                     quicksum(grp_ranks[g][p] * x[g, p, t] for p in grp_prioritized[g]
                              for t in range(len(prob.teams_per_topic[p]))),
                     'u_%s' % (g))
-        
         m.addConstr(v >= u[g], 'v_%s' % g)
 
     # Symmetry breaking on the teams

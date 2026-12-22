@@ -48,9 +48,9 @@ class Problem:
             )
 
         # excel_file = self._find_excel_file(data_dirname)
-        if excel_file is not None:
-            logging.info(f"Reading from Excel file: {excel_file}")
-            xl = pd.ExcelFile(excel_file)
+        if self.cml_options.excel_file:
+            logging.info(f"Reading from Excel file: {self.cml_options.input_path}")
+            xl = pd.ExcelFile(self.cml_options.input_path)
             teachers_df = xl.parse("Teachers")
             topics_df = xl.parse("Topics")
             students_df = xl.parse("Students", dtype={"priority_list": str})
@@ -65,18 +65,17 @@ class Problem:
             )
             self.student_details, self.priorities, self.groups, self.std_type = self.read_students_from_excel(students_df)
             self.valid_prjtype = self.type_compliance(excel_file.parent)
-        elif data_dirname is not None:
-            
-            self.restrictions = self.read_restrictions(data_dirname)
+        else:            
+            self.restrictions = self.read_restrictions(self.cml_options.input_path)
             # it assumes restrictions have been created with a script from Teachers
             # so it does not compare restrictions with those from teachers.
             self.team_details, self.teams_per_topic, self.advisors = self.read_projects(
-                data_dirname
+                self.cml_options.input_path
             )
             self.student_details, self.priorities, self.groups, self.std_type = (
-                self.read_students(data_dirname)
+                self.read_students(self.cml_options.input_path)
             )
-            self.valid_prjtype = self.type_compliance(data_dirname)
+            self.valid_prjtype = self.type_compliance(self.cml_options.input_path)
         
         # DF = pd.DataFrame.from_dict(self.team_details,orient="index")
         # print(DF)
@@ -302,6 +301,8 @@ class Problem:
             d = {"teams_id": [_]}
             if "teachers" in x:
                 d.update({"full_name": x["teachers"].split(",")[0]})
+            elif "advisor_main" in x:
+                d.update({"full_name": x["advisor_main"]})
             if advisor_id not in advisors:
                 advisors[advisor_id] = d
             else:
@@ -814,7 +815,6 @@ class Problem:
     def update_and_tighten_restrictions(self, restrictions: list[dict[str, object]], advisors: dict[str, object], teams_per_topic):
         # Left join the restrictions with the information from the Teachers sheet/file
         # It should not be necessary because already done in reading 
-        
         processed = []
         for restriction in restrictions:
             processed.append( restriction )
@@ -836,7 +836,7 @@ class Problem:
             # Adjust for topics not available
             topics = [t for t in restriction["topics"] if t in teams_per_topic.keys()]
             processed[-1]["topics"] = topics
-        
+
         return processed
 
 
