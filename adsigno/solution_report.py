@@ -150,6 +150,10 @@ def student_table(ass_std2team, ass_team2std, prob, out_dir):
             # "".join(map(str, ass_std2team[s]) )
             student_details[s]["team_assigned"] = ass_std2team[s][1]
             student_details[s]["priority_assigned"] = prob.std_ranks_min[s][ass_std2team[s][0]]
+            student_details[s]["supervisor"] = prob.team_details[ass_std2team[s][1]]["main_advisor"]
+            student_details[s]["topic"] = prob.team_details[ass_std2team[s][1]]["title"][:25] 
+            if (len(prob.team_details[ass_std2team[s][1]]["title"])>25):
+                student_details[s]["topic"]+="..."                                                                                                                 
 
     with codecs.open(outfile.with_suffix(".json"),  "w", "utf-8") as filehandle:
         json.dump(student_details, fp=filehandle, sort_keys=True,
@@ -158,10 +162,10 @@ def student_table(ass_std2team, ass_team2std, prob, out_dir):
     table = pd.DataFrame.from_dict(student_details, orient='index')
     if "stype" in table.columns:
         cols = ["username", "full_name", "type", "stype", "grp_id", "topic_assigned",
-                "team_assigned", "priority_assigned", "priority_list_wties"]
+                "team_assigned", "priority_assigned", "priority_list_wties", "supervisor", "topic"]
     else:
         cols = ["username", "full_name", "type", "grp_id", "topic_assigned",
-                "team_assigned", "priority_assigned", "priority_list_wties"]
+                "team_assigned", "priority_assigned", "priority_list_wties", "supervisor", "topic"]
     table.to_csv(outfile, sep=";", index=False, columns=cols)
 
     # filehandle = open(outfile+".csv", "w")

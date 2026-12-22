@@ -80,6 +80,7 @@ class Problem:
         
         # DF = pd.DataFrame.from_dict(self.team_details,orient="index")
         # print(DF)
+        
 
         self.check_topics_have_teachers(self.team_details, self.advisors)
         self.restrictions = self.update_and_tighten_restrictions(self.restrictions,self.advisors,self.teams_per_topic)
@@ -396,12 +397,13 @@ class Problem:
             advisor_topics[advisor_name].append(
                 {"topic_id": topic_id, "n_teams": n_teams, "max": max_cap}
             )
+      
         #print(advisor_topics)
         #print(topics_df.columns)
         restrictions: list[dict[str, object]] = []
         for _, teacher in teachers_df.iterrows():
-            if teacher.get("admin", False):
-                continue
+            #if teacher.get("admin", False):
+            #    continue
             full_name = str(teacher["full_name"]).strip()
             username = str(teacher["username"]).strip().lower()
             #print(advisor_topics)
@@ -430,7 +432,7 @@ class Problem:
                     "topics": [t["topic_id"] for t in topics_data],
                 }
             )
-
+        
         logging.info(
             f"Built {len(restrictions)} advisor restrictions from Excel Teachers sheet"
         )
