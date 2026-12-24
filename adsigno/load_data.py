@@ -480,7 +480,7 @@ class Problem:
     def check_topics_have_teachers(self, team_details, advisors):
         for team, details in team_details.items():
             if details.get("advisor_username","") not in advisors:
-                utils.data_issue_continue(f"Topic {details["topic_id"]} has an advisor not listed among the teachers.", self.cml_options.execution_mode)
+                utils.data_issue_continue(f"Topic {details['topic_id']} has an advisor not listed among the teachers.", self.cml_options.execution_mode)
 
 
     def read_students(self, data_dirname):
