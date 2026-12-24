@@ -87,8 +87,8 @@ def scansol(tablefile):
 def write_txt_4_admin(ass_std2team, ass_team2std, prob, popularity, max_p, out_dir):  # tablefile=''):
     # Print per project in std
     # and collect studnet assigned for later output    
-    f1 = open(os.path.join(out_dir, "output1.txt"), "w")
-    f2 = open(os.path.join(out_dir, "output2.txt"), "w")
+    f1 = open(out_dir / "adm" / "output1.txt", "w")
+    f2 = open(out_dir / "adm" / "output2.txt", "w")
     studentassignments = []
     for i in sorted(prob.teams_per_topic.keys()):
         for team in prob.teams_per_topic[i]:
@@ -168,8 +168,7 @@ def write_csv_per_student_4_admin(studentassignments, ass_std2team, ass_team2std
     studentassignments.sort()
 
     # output:
-    output3 = "out/output3.csv"
-    f = open(os.path.join(out_dir, "output3.csv"), "w")
+    f = open(out_dir / "adm" / "output3.csv", "w")
     #        for [sID,sType,pID,ptitle,ptype,underfull,wishlist] in studentassignments:
     #                wlist = ",".join(wishlist)
     #                f.write("%s;%s;%s;%s;%s;%s;%s\n" %
@@ -247,7 +246,7 @@ def per_student_old_labels(studentassignments, ass_std2team, ass_team2std, prob,
 
     # put into sID order (as sID is first element of list for each student):
     studentassignments.sort()
-
+    output3 = "out/output3.csv"
     # output:
     f = open(output3, "w")
     #        for [sID,sType,pID,ptitle,ptype,underfull,wishlist] in studentassignments:
@@ -323,7 +322,7 @@ def per_student_old(ass_std2team, ass_team2std, prob, popularity, max_p):  # tab
 
     # put into sID order (as sID is first element of list for each student):
     studentassignments.sort()
-
+    output3 = "out/output3.csv"
     # output:
     f = open(output3, "w")
     #        for [sID,sType,pID,ptitle,ptype,underfull,wishlist] in studentassignments:
@@ -515,8 +514,8 @@ def solution_report_4_admin(options):
     problem, ass_std2team, ass_team2std, out_dir = load_all(options)
     
     popularity, max_p = make_popularity(problem)
-    studentassignments = write_txt_4_admin(ass_std2team, ass_team2std, problem, popularity, max_p, out_dir)  # tablefile)
-    write_csv_per_student_4_admin(studentassignments, ass_std2team, ass_team2std, problem, popularity, max_p, out_dir)  
+    student_assignments = write_txt_4_admin(ass_std2team, ass_team2std, problem, popularity, max_p, out_dir)  # tablefile)
+    write_csv_per_student_4_admin(student_assignments, ass_std2team, ass_team2std, problem, popularity, max_p, out_dir)  
     #institute_wise(problem)
 
 

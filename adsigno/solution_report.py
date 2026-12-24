@@ -143,23 +143,32 @@ def student_table(ass_std2team, ass_team2std, prob, out_dir):
     outfile = out_dir / "students.csv"
 
     student_details = OrderedDict()
-    for g in prob.groups.keys():
-        for s in prob.groups[g]:
-            student_details[s] = (prob.student_details[s]).copy()
-            student_details[s]["topic_assigned"] = ass_std2team[s][0]
-            # "".join(map(str, ass_std2team[s]) )
-            student_details[s]["team_assigned"] = ass_std2team[s][1]
-            student_details[s]["priority_assigned"] = prob.std_ranks_min[s][ass_std2team[s][0]]
-            student_details[s]["supervisor"] = prob.team_details[ass_std2team[s][1]]["main_advisor"]
-            student_details[s]["topic"] = prob.team_details[ass_std2team[s][1]]["title"][:25] 
-            if (len(prob.team_details[ass_std2team[s][1]]["title"])>25):
-                student_details[s]["topic"]+="..."                                                                                                                 
+    try:
+        for g in prob.groups.keys():
+            for s in prob.groups[g]:
+                student_details[s] = (prob.student_details[s]).copy()
+                student_details[s]["topic_assigned"] = ass_std2team[s][0]
+                # "".join(map(str, ass_std2team[s]) )
+                student_details[s]["team_assigned"] = ass_std2team[s][1]
+                student_details[s]["priority_assigned"] = prob.std_ranks_min[s][ass_std2team[s][0]]
+                student_details[s]["supervisor"] = prob.team_details[ass_std2team[s][1]]["main_advisor"]
+                student_details[s]["topic"] = prob.team_details[ass_std2team[s][1]]["title"][:25] 
+                if (len(prob.team_details[ass_std2team[s][1]]["title"])>25):
+                    student_details[s]["topic"]+="..."                                                                                                                 
+    except Exception as exc:
+        raise RuntimeError(
+            "Failed to build the student report "
+            f"(group={g!r}, student={s!r}, "
+            f"assignment={ass_std2team.get(s)!r})"
+        ) from exc
+   
 
     with codecs.open(outfile.with_suffix(".json"),  "w", "utf-8") as filehandle:
         json.dump(student_details, fp=filehandle, sort_keys=True,
                   indent=4, separators=(',', ': '),  ensure_ascii=False)
 
     table = pd.DataFrame.from_dict(student_details, orient='index')
+    
     if "stype" in table.columns:
         cols = ["username", "full_name", "type", "stype", "grp_id", "topic_assigned",
                 "team_assigned", "priority_assigned", "priority_list_wties", "supervisor", "topic"]
@@ -288,7 +297,7 @@ def advisor_table(ass_std2team, ass_team2std, problem, out_dir):
                     if team_id in ass_team2std:
                         teams_opened += 1
                         stds += len(ass_team2std[team_id])
-        # rest["full_name"]=problem.advisors[rest["username"]]["full_name"] if rest["username"] in problem.advisors else ""
+        rest["full_name"]=problem.advisors[rest["username"]]["full_name"] if rest["username"] in problem.advisors else ""
         rest["assigned_teams"] = teams_opened
         rest["capacity_left_teams"] = rest["teams_max"]-teams_opened
         rest["assigned_stds"] = stds
@@ -296,6 +305,7 @@ def advisor_table(ass_std2team, ass_team2std, problem, out_dir):
 
     advisors_dict = {r["username"]: r for r in problem.restrictions}
     table = pd.DataFrame.from_dict(advisors_dict, orient='index')
+    
     logging.debug(f"advisors table: {table}")
     columns = ["full_name", "username", "teams_min", "teams_max", "assigned_teams", "capacity_left_teams",
                "students_min", "students_max", "assigned_stds", "capacity_left_stds"]
@@ -309,8 +319,8 @@ def load_all(options):
 
     problem = Problem(options, True)
 
-    out_dir = Path(options.output_dir) / "out"
-    os.makedirs(out_dir, exist_ok=True)
+    out_dir = Path(options.output_dir) / "out" 
+    os.makedirs(out_dir / "adm", exist_ok=True)
     
     ass_std2team, ass_team2std = read_solution(options.solution_file)
     S = set(ass_team2std.keys()) - set(problem.team_details.keys())
@@ -335,11 +345,15 @@ def solution_report(options):
     write_popularity(popularity, max_p, problem, out_dir)
     if not abridged_check_sol(ass_std2team, ass_team2std, problem, max_p):
         print("WARNING: Solution infeasible")
+    
     project_table(ass_std2team, ass_team2std, popularity, max_p, problem, out_dir)
     # institute_wise()
+    
     student_table(ass_std2team, ass_team2std, problem, out_dir)
     #if len(problem.restrictions) > 0:
+    
     advisor_table(ass_std2team, ass_team2std, problem, out_dir)
+    
     summarize(ass_std2team, ass_team2std, max_p, problem, out_dir)
     
 

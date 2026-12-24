@@ -20,6 +20,7 @@ import pprint
 import adsigno.ravel_topics_1 as ravel_topics_1
 import adsigno.ravel_topics_2 as ravel_topics_2
 import logging
+import yaml
 
 logger = logging.getLogger(__name__)
 
@@ -33,19 +34,46 @@ class Problem:
         if options is None or options.input_path is None:
             raise SystemError("Missing info to 'process'.")
 
-        self.cml_options = options
-        input_path = Path(self.cml_options.input_path)  # Ensure it's a Path object
-        self.study_programs = set()
+        #################################################
+        # needed here for adsigno
 
-        excel_file, data_dirname = None, None
-        if input_path.is_file() and input_path.suffix in [".xlsx", ".xls"]:
-            excel_file = input_path
-        elif input_path.is_dir():
-            data_dirname = input_path
+        if options.input_path.is_file() and options.input_path.suffix in [".xlsx", ".xls"]:
+            options.excel_file = True 
+        elif options.input_path.is_dir():
+            options.excel_file = False 
+            #data_dirname = input_path
         else:
             raise SystemError(
-                f"The path '{input_path}' does not exist or it is not an Excel file."
+                f"The path '{options.input_path}' does not exist or it is not an Excel file."
             )
+        
+        if options.output_dir is None:
+            if options.excel_file:
+                options.output_dir = options.input_path.parent
+            else:
+                options.output_dir = options.input_path
+        else:
+            options.output_dir=Path(options.output_dir)
+
+        if "log_config" not in options:
+            options.log_config = './logging.yaml'
+
+        with open(options.log_config, 'r') as stream:
+            lconfig = yaml.load(stream, Loader=yaml.FullLoader)
+        if options.logging_file is not None:
+            # Redirect the 'file' handler of logging.yaml to the requested path.
+            # (basicConfig would be a no-op here: dictConfig already set root handlers.)
+            options.logging_file.parent.mkdir(parents=True, exist_ok=True)
+            lconfig['handlers']['file']['filename'] = str(options.logging_file)
+        logging.config.dictConfig(lconfig)
+
+        logging.info(yaml.dump(options))
+        ####################################################
+
+        self.cml_options = options
+
+        input_path = Path(self.cml_options.input_path)  # Ensure it's a Path object
+        self.study_programs = set()
 
         # excel_file = self._find_excel_file(data_dirname)
         if self.cml_options.excel_file:
@@ -64,17 +92,20 @@ class Problem:
                 self.team_details
             )
             self.student_details, self.priorities, self.groups, self.std_type = self.read_students_from_excel(students_df)
-            self.valid_prjtype = self.type_compliance(excel_file.parent)
+            self.valid_prjtype = self.type_compliance(self.cml_options.input_path.parent)
         else:            
             self.restrictions = self.read_restrictions(self.cml_options.input_path)
             # it assumes restrictions have been created with a script from Teachers
             # so it does not compare restrictions with those from teachers.
+            
             self.team_details, self.teams_per_topic, self.advisors = self.read_projects(
                 self.cml_options.input_path
             )
+            
             self.student_details, self.priorities, self.groups, self.std_type = (
                 self.read_students(self.cml_options.input_path)
             )
+            
             self.valid_prjtype = self.type_compliance(self.cml_options.input_path)
         
         # DF = pd.DataFrame.from_dict(self.team_details,orient="index")
@@ -90,10 +121,10 @@ class Problem:
 
         # self.check_tot_capacity()
         try:
-            self.check_capacity(options.groups == "pre")
+            self.check_capacity(self.cml_options.groups == "pre")
         except utils.MissingCapacity as e:
-            if options.allow_unassigned:
-                self.add_capacity(options.groups == "pre")
+            if self.cml_options.allow_unassigned:
+                self.add_capacity(self.cml_options.groups == "pre")
                 logging.warning(
                     "Missing capacity and but unassigned students allowed: capacity added and grouping set to 'pre' prior to assignment"
                 )
@@ -105,7 +136,7 @@ class Problem:
             self.calculate_ranks_and_values()
         )
         
-        self.write_logs(options.output_dir)        
+        self.write_logs(self.cml_options.output_dir)        
         
         # self.minimax_sol = self.minimax_sol(data_dirname)
         self.minimax_sol = 0
@@ -149,8 +180,14 @@ class Problem:
         separator = ";" if first_line.count(";") > first_line.count(",") else ","
         # We assume header to be:
         # ID;team;title;size_min;size_max;type;prj_id;instit;institute;mini;wl;teachers;email
+        # from adsigno:
+        # ID;team;title;min_cap;max_cap;type;prj_id;instit;institute;mini;wl;teachers;email
         # NEW: ProjektNr; Underprojek; Projekttitel; Min; Max;Projekttype; ProjektNr  i BB; Institut forkortelse; Institutnavn; Obligatorisk minikursus; Gruppeplacering
         # OLD: ProjektNr; Underprojek; Projekttitel; Min; Max;Projekttype; ProjektNr  i BB; Institut forkortelse; Obligatorisk minikursus; Gruppeplacering
+        # NEW: from template: 
+        # project_number,project_name,description,number_of_teams,min,max,institute,institute_short,type,advisor_main,email,co_advisors,location,requirements
+
+
         project_table = pd.read_csv(projects_file, sep=separator)
         logging.debug(project_table)
 
@@ -217,7 +254,7 @@ class Problem:
         else:
             project_table["project_name"] = project_table.topic_id.astype(str)
 
-      
+
         return project_table
 
     def read_teams(self, data_dirname):
@@ -246,11 +283,11 @@ class Problem:
         # Gruppeplacering=(len(line) > 6 and line[8] or "")
         # Gruppeplacering=(((len(line)>6 and len(line)==12) and line[11]) or (len(line)>6 and line[10]) or "") # to take into account format before 2012
         # )
-        print(team_details)
+        
         for _, team in team_details.items():
             team["advisor_username"]= team["email"].split('@')[0]
-        
-        raise SystemError("added advisor_username but check") 
+            team["team_id"]=_
+
         logging.debug(project_table.type.unique())
         return team_details
 
@@ -723,9 +760,7 @@ class Problem:
                     set(utils.flatten_list_of_lists(priorities))
                 )
                 prj_set = list(prj_set)
-                if (
-                    False
-                ):  # old way decide a random order but it may lead to suboptimal sol
+                if False:  # old way decide a random order but it may lead to suboptimal sol
                     prj_list = random.sample(prj_set, k=len(prj_set))
                     for p in prj_list:
                         values[p] = 2**i
