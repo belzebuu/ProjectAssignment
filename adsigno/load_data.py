@@ -55,8 +55,8 @@ class Problem:
         else:
             options.output_dir=Path(options.output_dir)
 
-        if "log_config" not in options:
-            options.log_config = './logging.yaml'
+        if "log_config" not in options:            
+            options.log_config = Path(__file__).parent / "logging.yaml"
 
         with open(options.log_config, 'r') as stream:
             lconfig = yaml.load(stream, Loader=yaml.FullLoader)

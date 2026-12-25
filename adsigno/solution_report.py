@@ -358,28 +358,47 @@ def solution_report(options):
     
 
 def make_gtables(options):
-    #import yaml
-    #print(yaml.dump(options))
-
     out_dir = Path(options.output_dir) / "out"
-    try:
-        script_dir = Path(options.get('script_dir'))
-    except AttributeError as e:
-        script_dir=Path('./scripts/')
+    # scripts ship with the package; options.script_dir only overrides
+    script_dir = Path(options.get('script_dir') or Path(__file__).parent / "scripts")
+    script = script_dir / "make_gtables.R"
+    if not script.exists():
+        raise SystemError(f"R script not found: {script}")
+
+    required = ["popularity.csv", "projects.csv", "students.csv", "advisors.csv"]
+    if not all((out_dir / f).exists() for f in required):
+        raise SystemError(f"Something wrong in make_gtables at path: {out_dir}, "
+                          f"there should be {' '.join(required)}")
+
+    log = subprocess.run(["Rscript", str(script), str(out_dir)],
+                         capture_output=True, text=True)
+    if log.returncode != 0:
+        raise SystemError(f"Rscript {script} {out_dir} failed "
+                          f"(exit {log.returncode}):\n{log.stderr}")
     
-    if os.path.exists(out_dir / "popularity.csv") and \
-        os.path.exists(out_dir / "projects.csv") and \
-        os.path.exists(out_dir / "students.csv") and \
-        os.path.exists(out_dir / "advisors.csv"):
-        print("*"*30)
-        print(" ".join(["Rscript", str(script_dir / "make_gtables.R"), str(out_dir)]))
-        print("*"*30)
-        try:
-            log = subprocess.run(["Rscript", script_dir / "make_gtables.R", out_dir], capture_output=True)
-        except Exception as e:
-            raise SystemError(f'Rscript {str(script_dir)}/make_gtables.R {str(out_dir)}')            
-    else:
-        raise SystemError(f'Something wrong in make_gtables at path: {out_dir} there should be popularity.csv projects.csv students.csv advisors.csv')
+# def make_gtables(options):
+#     #import yaml
+#     #print(yaml.dump(options))
+
+#     out_dir = Path(options.output_dir) / "out"
+#     try:
+#         script_dir = Path(options.get('script_dir'))
+#     except AttributeError as e:
+#         script_dir=Path('./scripts/')
+    
+#     if os.path.exists(out_dir / "popularity.csv") and \
+#         os.path.exists(out_dir / "projects.csv") and \
+#         os.path.exists(out_dir / "students.csv") and \
+#         os.path.exists(out_dir / "advisors.csv"):
+#         print("*"*30)
+#         print(" ".join(["Rscript", str(script_dir / "make_gtables.R"), str(out_dir)]))
+#         print("*"*30)
+#         try:
+#             log = subprocess.run(["Rscript", script_dir / "make_gtables.R", out_dir], capture_output=True)
+#         except Exception as e:
+#             raise SystemError(f'Rscript {str(script_dir)}/make_gtables.R {str(out_dir)}')            
+#     else:
+#         raise SystemError(f'Something wrong in make_gtables at path: {out_dir} there should be popularity.csv projects.csv students.csv advisors.csv')
 
 if __name__ == "__main__":
     options = cml_parser.cml_parse()
