@@ -360,7 +360,7 @@ def solution_report(options):
 def make_gtables(options):
     out_dir = Path(options.output_dir) / "out"
     # scripts ship with the package; options.script_dir only overrides
-    script_dir = Path(options.get('script_dir') or Path(__file__).parent / "scripts")
+    script_dir = Path(options.get('script_dir') or Path(__file__).parent / "Rscripts")
     script = script_dir / "make_gtables.R"
     if not script.exists():
         raise SystemError(f"R script not found: {script}")
